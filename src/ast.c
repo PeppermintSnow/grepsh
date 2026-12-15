@@ -43,6 +43,41 @@ expr_t *expr_new_binary(size_t line, token_type_t op, expr_t *left,
     return expr;
 }
 
+expr_t *expr_new_int(size_t line, long long val) {
+    expr_t *expr = expr_alloc(EXPR_INT, line);
+    expr->as.int_val = val;
+    return expr;
+}
+
+expr_t *expr_new_float(size_t line, double val) {
+    expr_t *expr = expr_alloc(EXPR_FLOAT, line);
+    expr->as.float_val = val;
+    return expr;
+}
+
+expr_t *expr_new_bool(size_t line, char val) {
+    expr_t *expr = expr_alloc(EXPR_BOOL, line);
+    expr->as.int_val = val ? 1 : 0;
+    return expr;
+}
+
+expr_t *expr_new_text(expr_kind_t kind, size_t line, const char *ptr, size_t len) {
+    expr_t *expr = expr_alloc(kind, line);
+    expr->as.text.ptr = ptr;
+    expr->as.text.len = len;
+    return expr;
+}
+
+expr_t *expr_new_call(size_t line, const char *name, size_t name_len,
+                      expr_t **args, size_t arg_count) {
+    expr_t *expr = expr_alloc(EXPR_CALL, line);
+    expr->as.call.name = name;
+    expr->as.call.name_len = name_len;
+    expr->as.call.args = args;
+    expr->as.call.arg_count = arg_count;
+    return expr;
+}
+
 void expr_free(expr_t *expr) {
     if (!expr) return;
     switch (expr->kind) {
@@ -70,6 +105,69 @@ stmt_t *stmt_new_let(size_t line, char is_mut, const char *name,
     stmt->as.let.type = type;
     stmt->as.let.value = value;
     return stmt;
+}
+
+stmt_t *stmt_new_expr(size_t line, expr_t *expr) {
+    stmt_t *stmt = stmt_alloc(STMT_EXPR, line);
+    stmt->as.expr.expr = expr;
+    return stmt;
+}
+
+stmt_t *stmt_new_assign(size_t line, const char *name, size_t name_len,
+                        token_type_t op, expr_t *value) {
+    stmt_t *stmt = stmt_alloc(STMT_ASSIGN, line);
+    stmt->as.assign.name = name;
+    stmt->as.assign.name_len = name_len;
+    stmt->as.assign.op = op;
+    stmt->as.assign.value = value;
+    return stmt;
+}
+
+stmt_t *stmt_new_block(size_t line) {
+    return stmt_alloc(STMT_BLOCK, line);
+}
+
+stmt_t *stmt_new_if_else(size_t line, expr_t *cond, stmt_t *then_b, stmt_t *else_b) {
+    stmt_t *stmt = stmt_alloc(STMT_IF_ELSE, line);
+    stmt->as.if_else.condition = cond;
+    stmt->as.if_else.then_branch = then_b;
+    stmt->as.if_else.else_branch = else_b;
+    return stmt;
+}
+
+stmt_t *stmt_new_for_in(size_t line, const char *var, size_t var_len,
+                        expr_t *iterable, stmt_t *body) {
+    stmt_t *stmt = stmt_alloc(STMT_FOR_IN, line);
+    stmt->as.for_in.var = var;
+    stmt->as.for_in.var_len = var_len;
+    stmt->as.for_in.iterable = iterable;
+    stmt->as.for_in.body = body;
+    return stmt;
+}
+
+stmt_t *stmt_new_match(size_t line, expr_t *subject) {
+    stmt_t *stmt = stmt_alloc(STMT_MATCH, line);
+    stmt->as.match.subject = subject;
+    return stmt;
+}
+
+void stmt_match_push_arm(stmt_t *stmt, match_arm_t arm) {
+    if (!stmt || stmt->kind != STMT_MATCH) return;
+    if (stmt->as.match.arm_count == stmt->as.match.arm_cap) {
+        size_t next_cap = stmt->as.match.arm_cap == 0 ? 4 : stmt->as.match.arm_cap * 2;
+        match_arm_t *next = realloc(stmt->as.match.arms, next_cap * sizeof(*next));
+        if (!next) {
+            perror("realloc failed");
+            exit(EXIT_FAILURE);
+        }
+        stmt->as.match.arms = next;
+        stmt->as.match.arm_cap = next_cap;
+    }
+    stmt->as.match.arms[stmt->as.match.arm_count++] = arm;
+}
+
+stmt_t *stmt_new_simple(stmt_kind_t kind, size_t line) {
+    return stmt_alloc(kind, line);
 }
 
 void stmt_block_push(stmt_t *stmt, stmt_t *child) {

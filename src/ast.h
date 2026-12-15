@@ -123,10 +123,29 @@ typedef struct program {
 expr_t *expr_new_identifier(size_t line, const char *ptr, size_t len);
 expr_t *expr_new_binary(size_t line, token_type_t op, expr_t *left, 
                         expr_t *right);
+expr_t *expr_new_int(size_t line, long long val);
+expr_t *expr_new_float(size_t line, double val);
+expr_t *expr_new_bool(size_t line, char val);
+expr_t *expr_new_text(expr_kind_t kind, size_t line, const char *ptr, 
+                      size_t len);
+expr_t *expr_new_call(size_t line, const char *name, size_t name_len,
+                      expr_t **args, size_t arg_count);
 void expr_free(expr_t *e);
 
 stmt_t *stmt_new_let(size_t line, char is_mut, const char *name, 
                      size_t name_len, type_kind_t type, expr_t *init);
+stmt_t *stmt_new_expr(size_t line, expr_t *expr);
+stmt_t *stmt_new_assign(size_t line, const char *name, size_t name_len,
+                        token_type_t op, expr_t *value);
+stmt_t *stmt_new_block(size_t line);
+stmt_t *stmt_new_if_else(size_t line, expr_t *cond, stmt_t *then_b, 
+                         stmt_t *else_b);
+stmt_t *stmt_new_for_in(size_t line, const char *var, size_t var_len,
+                        expr_t *iterable, stmt_t *body);
+stmt_t *stmt_new_match(size_t line, expr_t *subject);
+stmt_t *stmt_new_block(size_t line);
+stmt_t *stmt_new_simple(stmt_kind_t kind, size_t line);
+void stmt_match_push_arm(stmt_t *stmt, match_arm_t arm);
 void stmt_block_push(stmt_t *block, stmt_t *child);
 void stmt_free(stmt_t *s);
 

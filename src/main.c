@@ -2,8 +2,8 @@
 #include <stdlib.h>
 
 #include "lexer.h"
+#include "parser.h"
 #include "print.h"
-#include "tokens.h"
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {
@@ -38,25 +38,19 @@ int main(int argc, char *argv[]) {
     struct lexer l;
     lexer_init(&l, buf);
 
-    size_t token_cap = 128;
-    size_t token_idx = 0;
-    struct token *tokens = malloc(token_cap * sizeof(struct token));
+    struct parser p;
+    parser_init(&p, &l);
+     
+    struct program *prog = parser_parse_program(&p);
 
-    struct token t;
-    do {
-        t = token_next(&l);       
-        if (token_idx >= token_cap) {
-            token_cap *= 2;
-            tokens = realloc(tokens, token_cap * sizeof(struct token));
-        }
-        tokens[token_idx] = t;
-        token_idx += 1;
-    } while (t.type != TOKEN_EOF);
-
-    print_source_trace(buf, tokens, token_idx);
-
-    free(tokens);
+    int exit_code = EXIT_SUCCESS;
+    if (p.had_error)
+        exit_code = EXIT_FAILURE;
+    else
+        print_ast(prog);
+    
+    program_free(prog);
     free(buf);
 
-    return EXIT_SUCCESS;
+    return exit_code;
 }
