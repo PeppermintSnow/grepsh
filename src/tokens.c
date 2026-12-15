@@ -1,4 +1,5 @@
 #include "tokens.h"
+#include "lexer.h"
 #include <string.h>
 
 token_t token_make(lexer_t *l, token_type_t t) {
@@ -127,24 +128,44 @@ token_t token_next(lexer_t *l) {
 
     // char
     if (c == '\'') {
-        while (lexer_peek(l) != '\'' && lexer_peek(l) != '\0') lexer_consume(l);
-        lexer_consume(l);
+        while (lexer_peek(l) != '\'' && lexer_peek(l) != '\0') {
+            if (lexer_peek(l) == '\n') l->line += 1;
+            lexer_consume(l);
+        }
+        if (lexer_peek(l) == '\'')
+            lexer_consume(l);
+        else
+            return token_make(l, TOKEN_ERROR);
         return token_make(l, TOKEN_CHAR);
     }
 
     // string
     if (c == '"') {
-        while (lexer_peek(l) != '"' && lexer_peek(l) != '\0') lexer_consume(l);
-        lexer_consume(l);
+        while (lexer_peek(l) != '"' && lexer_peek(l) != '\0') {
+            if (lexer_peek(l) == '\n') l->line += 1;
+            lexer_consume(l);
+        };
+        if (lexer_peek(l) == '"')
+            lexer_consume(l);
+        else
+            return token_make(l, TOKEN_ERROR);
         return token_make(l, TOKEN_STRING_LITERAL);
     }
 
     // interpolated string/regex
     if ((c == 'f' || c == 'r') && lexer_peek(l) == '"') {
         lexer_consume(l);
-        while (lexer_peek(l) != '"' && lexer_peek(l) != '\0') lexer_consume(l);
-        lexer_consume(l);
-        token_type_t t = c == 'f' ? TOKEN_INTERPOLATED_STRING : TOKEN_REGEX_LITERAL;
+        while (lexer_peek(l) != '"' && lexer_peek(l) != '\0') {
+            if (lexer_peek(l) == '\n') l->line += 1;
+            lexer_consume(l);
+        }
+        if (lexer_peek(l) == '"')
+            lexer_consume(l);
+        else 
+            return token_make(l, TOKEN_ERROR);
+        token_type_t t = c == 'f' 
+            ? TOKEN_INTERPOLATED_STRING 
+            : TOKEN_REGEX_LITERAL;
         return token_make(l, t);
     }
 
