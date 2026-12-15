@@ -6,7 +6,7 @@
 static expr_t *expr_alloc(expr_kind_t kind, size_t line) {
     struct expr *expr = calloc(1, sizeof(*expr));
     if (!expr) {
-        perror("malloc failed");
+        perror("calloc failed");
         exit(EXIT_FAILURE);
     }
 
@@ -18,7 +18,7 @@ static expr_t *expr_alloc(expr_kind_t kind, size_t line) {
 static stmt_t *stmt_alloc(stmt_kind_t kind, size_t line) {
     struct stmt *stmt = calloc(1, sizeof(*stmt));
     if (!stmt) {
-        perror("malloc failed");
+        perror("calloc failed");
         exit(EXIT_FAILURE);
     }
 
@@ -80,7 +80,7 @@ void stmt_block_push(stmt_t *stmt, stmt_t *child) {
         struct stmt **next = realloc(stmt->as.block.items, 
                                      next_cap * sizeof(*next));
         if (!next) {
-            perror("failed to resize block");
+            perror("realloc failed");
             exit(EXIT_FAILURE);
         }
         stmt->as.block.items = next;
