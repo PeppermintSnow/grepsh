@@ -127,7 +127,7 @@ token_t token_next(lexer_t *l) {
 
     // char
     if (c == '\'') {
-        while (lexer_peek(l) != '\'') lexer_consume(l);
+        while (lexer_peek(l) != '\'' && lexer_peek(l) != '\0') lexer_consume(l);
         lexer_consume(l);
         return token_make(l, TOKEN_CHAR);
     }
