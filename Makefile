@@ -5,6 +5,7 @@ SRC_DIR := src
 BUILD_DIR := build
 
 SRCS := $(wildcard $(SRC_DIR)/*.c)
+OBJS := $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.o,$(SRCS))
 
 TARGET := $(BUILD_DIR)/grepsh
 
@@ -12,9 +13,14 @@ TARGET := $(BUILD_DIR)/grepsh
 
 all: $(TARGET)
 
-$(TARGET): 
-	mkdir $(BUILD_DIR)
-	$(CC) $(CFLAGS) $(SRCS) -o $@
+$(BUILD_DIR):
+	mkdir -p $(BUILD_DIR)
+
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(TARGET): $(OBJS)
+	$(CC) $(OBJS) -o $@
 
 clean: 
 	rm -rf $(BUILD_DIR)
