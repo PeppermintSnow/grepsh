@@ -68,6 +68,7 @@ token_t token_next(lexer_t *l) {
                 case '/': return token_make(l, TOKEN_DIV);
                 case '%': return token_make(l, TOKEN_MOD);
             }
+            break;
         case '!':
             if (lexer_peek(l) != '=' || lexer_peek(l) == '~') {
                 c = lexer_consume(l);
@@ -90,6 +91,7 @@ token_t token_next(lexer_t *l) {
                 case '>': return token_make(l, TOKEN_GT);
                 case '<': return token_make(l, TOKEN_LT);
             }
+            break;
         case '@': return token_make(l, TOKEN_MATCH_WHOLE);
         case '{': return token_make(l, TOKEN_LBRACE);
         case '}': return token_make(l, TOKEN_RBRACE);
@@ -299,4 +301,5 @@ const char *token_to_str(const token_type_t t) {
         case TOKEN_ERROR: return "ERROR";
         case TOKEN_EOF: return "EOF";
     }
+    return "NULL";
 }
