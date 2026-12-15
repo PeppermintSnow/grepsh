@@ -61,6 +61,10 @@ token_t token_next(lexer_t *l) {
                     case '%': return token_make(l, TOKEN_MOD_ASSIGN);
                 }
             }
+            if (c == '-' && lexer_peek(l) == '>') {
+                lexer_consume(l);
+                return token_make(l, TOKEN_ARROW);
+            }
             switch (c) {
                 case '+': return token_make(l, TOKEN_ADD);
                 case '-': return token_make(l, TOKEN_SUB);
@@ -107,6 +111,18 @@ token_t token_next(lexer_t *l) {
                 return token_make(l, TOKEN_MODULE_ACCESSOR);
             }
             return token_make(l, TOKEN_COLON);
+    }
+
+    // and
+    if (c == '&' && lexer_peek(l) == '&') {
+        lexer_consume(l);
+        return token_make(l, TOKEN_AND);
+    }
+
+    // or
+    if (c == '|' && lexer_peek(l) == '|') {
+        lexer_consume(l);
+        return token_make(l, TOKEN_OR);
     }
 
     // char
