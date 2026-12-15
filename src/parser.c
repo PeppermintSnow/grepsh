@@ -262,14 +262,15 @@ static expr_t *parser_parse_expr(parser_t *p) {
     return parser_parse_comparison(p);
 }
 
-static stmt_t *parser_parse_stmt_let(parser_t *p, char is_mut) {
+static stmt_t *parser_parse_stmt_let(parser_t *p) {
     size_t line = p->current.line;
     parser_advance(p);
 
+    char is_mut = parser_match(p, TOKEN_MUT);
     const char *name = p->current.start;
     size_t name_len = p->current.len;
     if (!parser_consume(p, TOKEN_IDENTIFIER, 
-        "expected variable name"))
+        "expected variable name after 'let'"))
         return NULL;
 
     enum type_kind type = TYPE_INT;
@@ -394,15 +395,79 @@ static stmt_t *parser_parse_expr_or_assign(parser_t *p) {
     return stmt_new_expr(line, expr);
 }
 
+static stmt_t *parser_parse_match(parser_t *p) {
+    size_t line = p->current.line;
+    parser_advance(p);
+
+    struct expr *subject = parser_parse_expr(p);
+    if (p->panic_mode) {
+        expr_free(subject);
+        return NULL;
+    }
+
+    if (!parser_consume(p, TOKEN_LBRACE, "expected '{' after match subject")) {
+        expr_free(subject);
+        return NULL;
+    }
+
+    struct stmt *match_stmt = stmt_new_match(line, subject);
+
+    while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
+        match_arm_t arm = {0};
+        token_t pat = p->current;
+
+        if (parser_match(p, TOKEN_IDENTIFIER) &&
+            pat.len == 1 && pat.start[0] == '_') {
+            arm.is_wildcard = 1;
+        } else if (parser_match(p, TOKEN_STRING_LITERAL) ||
+                   parser_match(p, TOKEN_REGEX_LITERAL) ||
+                   parser_match(p, TOKEN_INT_LITERAL) ||
+                   parser_match(p, TOKEN_CHAR) ||
+                   parser_match(p, TOKEN_TRUE) ||
+                   parser_match(p, TOKEN_FALSE)) {
+            arm.is_wildcard = 0;
+            arm.pat_ptr = pat.start;
+            arm.pat_len = pat.len;
+        } else {
+            parser_error(p, "expected match arm pattern or '_'");
+            stmt_free(match_stmt);
+            return NULL;
+        }
+
+        if (!parser_consume(p, TOKEN_MATCH_ARM, "expected '=>' after match pattern")) {
+            stmt_free(match_stmt);
+            return NULL;
+        }
+
+        arm.body = parser_parse_block(p);
+        if (p->panic_mode) {
+            stmt_free(arm.body);
+            stmt_free(match_stmt);
+            return NULL;
+        }
+
+        stmt_match_push_arm(match_stmt, arm);
+        parser_match(p, TOKEN_COMMA); // optional trailing comma
+    }
+
+    if (!parser_consume(p, TOKEN_RBRACE, "expected '}' after match arms")) {
+        stmt_free(match_stmt);
+        return NULL;
+    }
+
+    return match_stmt;
+}
+
 static stmt_t *parser_parse_stmt(parser_t *p) {
-    if (parser_check(p, TOKEN_LET))     return parser_parse_stmt_let(p, 0);
-    if (parser_check(p, TOKEN_MUT))     return parser_parse_stmt_let(p, 1);
+    if (parser_check(p, TOKEN_LET))     return parser_parse_stmt_let(p);
     if (parser_check(p, TOKEN_LBRACE)) return parser_parse_block(p);
     if (parser_check(p, TOKEN_IF))     return parser_parse_if(p);
     if (parser_check(p, TOKEN_FOR))    return parser_parse_for(p);
+    if (parser_check(p, TOKEN_MATCH))   return parser_parse_match(p);
 
-    if (parser_match(p, TOKEN_BREAK)) {
+    if (parser_check(p, TOKEN_BREAK)) {
         size_t line = p->current.line;
+        parser_advance(p);
         parser_consume(p, TOKEN_SEMICOLON, "expected ';' after 'break'");
         return p->panic_mode ? NULL : stmt_new_simple(STMT_BREAK, line);
     }
