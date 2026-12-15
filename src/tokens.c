@@ -74,7 +74,7 @@ token_t token_next(lexer_t *l) {
             }
             break;
         case '!':
-            if (lexer_peek(l) != '=' || lexer_peek(l) == '~') {
+            if (lexer_peek(l) == '=' || lexer_peek(l) == '~') {
                 c = lexer_consume(l);
                 switch (c) {
                     case '=': return token_make(l, TOKEN_NEQ);
